@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Google Ads Auto Fill</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      width: 400px;
+      padding: 20px;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #333;
+    }
+
+    .container {
+      background: white;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    }
+
+    h1 {
+      font-size: 20px;
+      margin-bottom: 15px;
+      color: #667eea;
+      text-align: center;
+    }
+
+    .upload-area {
+      border: 2px dashed #667eea;
+      border-radius: 8px;
+      padding: 30px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s;
+      background: #f8f9ff;
+      margin-bottom: 15px;
+    }
+
+    .upload-area:hover {
+      background: #f0f2ff;
+      border-color: #764ba2;
+    }
+
+    .upload-area.dragover {
+      background: #e8ebff;
+      border-color: #764ba2;
+    }
+
+    .upload-icon {
+      font-size: 48px;
+      margin-bottom: 10px;
+    }
+
+    .upload-text {
+      color: #666;
+      font-size: 14px;
+      margin-bottom: 5px;
+    }
+
+    .file-input {
+      display: none;
+    }
+
+    .file-info {
+      margin-top: 15px;
+      padding: 10px;
+      background: #f0f0f0;
+      border-radius: 6px;
+      font-size: 12px;
+      display: none;
+    }
+
+    .file-info.show {
+      display: block;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 12px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: transform 0.2s;
+      margin-top: 10px;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+    }
+
+    .btn:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .status {
+      margin-top: 15px;
+      padding: 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      display: none;
+    }
+
+    .status.show {
+      display: block;
+    }
+
+    .status.success {
+      background: #d4edda;
+      color: #155724;
+      border: 1px solid #c3e6cb;
+    }
+
+    .status.error {
+      background: #f8d7da;
+      color: #721c24;
+      border: 1px solid #f5c6cb;
+    }
+
+    .status.info {
+      background: #d1ecf1;
+      color: #0c5460;
+      border: 1px solid #bee5eb;
+    }
+
+    .progress {
+      margin-top: 10px;
+      display: none;
+    }
+
+    .progress.show {
+      display: block;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 8px;
+      background: #e0e0e0;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+      width: 0%;
+      transition: width 0.3s;
+    }
+
+    .progress-text {
+      margin-top: 5px;
+      font-size: 11px;
+      color: #666;
+      text-align: center;
+    }
+
+    .tabs {
+      display: flex;
+      margin-bottom: 15px;
+      border-bottom: 2px solid #e0e0e0;
+    }
+
+    .tab {
+      flex: 1;
+      padding: 10px;
+      text-align: center;
+      cursor: pointer;
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: #666;
+      font-size: 14px;
+      transition: all 0.3s;
+    }
+
+    .tab.active {
+      color: #667eea;
+      border-bottom-color: #667eea;
+      font-weight: bold;
+    }
+
+    .tab-content {
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    .sheet-input {
+      width: 100%;
+      padding: 12px;
+      border: 2px solid #e0e0e0;
+      border-radius: 6px;
+      font-size: 14px;
+      margin-bottom: 10px;
+      transition: border-color 0.3s;
+    }
+
+    .sheet-input:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+
+    .sheet-input::placeholder {
+      color: #999;
+    }
+
+    .sheet-help {
+      font-size: 11px;
+      color: #666;
+      margin-bottom: 10px;
+      padding: 8px;
+      background: #f8f9ff;
+      border-radius: 4px;
+    }
+
+    .sheet-help a {
+      color: #667eea;
+      text-decoration: none;
+    }
+
+    .sheet-help a:hover {
+      text-decoration: underline;
+    }
+
+    /* Toggle Switch Styles */
+    #toggleSlider:before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: .4s;
+      border-radius: 50%;
+    }
+
+    #autoFillToggle:checked + #toggleSlider:before {
+      transform: translateX(26px);
+    }
+
+    #autofillControls {
+      animation: fadeIn 0.3s;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🚀 Google Ads Auto Fill</h1>
+    
+    <div class="tabs">
+      <button class="tab active" data-tab="file">📄 Upload File</button>
+      <button class="tab" data-tab="sheet">📊 Google Sheet</button>
+    </div>
+    
+    <!-- File Upload Tab -->
+    <div class="tab-content active" id="fileTab">
+      <div class="upload-area" id="uploadArea">
+        <div class="upload-icon">📄</div>
+        <div class="upload-text">Kéo thả file Excel/CSV vào đây</div>
+        <div class="upload-text" style="font-size: 12px; color: #999;">hoặc click để chọn file</div>
+      </div>
+      
+      <input type="file" id="fileInput" class="file-input" accept=".xlsx,.xls,.csv">
+      
+      <div class="file-info" id="fileInfo"></div>
+    </div>
+    
+    <!-- Google Sheet Tab -->
+    <div class="tab-content" id="sheetTab">
+      <div class="sheet-help">
+        📌 <strong>Hướng dẫn:</strong><br>
+        1. Mở Google Sheet của bạn<br>
+        2. Click "Share" → "Anyone with the link" → "Viewer"<br>
+        3. Copy link và dán vào ô bên dưới
+      </div>
+      
+      <input 
+        type="text" 
+        id="sheetUrlInput" 
+        class="sheet-input" 
+        placeholder="https://docs.google.com/spreadsheets/d/..."
+      >
+      
+      <div class="file-info" id="sheetInfo"></div>
+    </div>
+    
+    <button class="btn" id="processBtn" disabled>📥 Load Dữ Liệu</button>
+    
+    <!-- Auto-fill Controls -->
+    <div id="autofillControls" style="display: none; margin-top: 15px; padding: 15px; background: #f8f9ff; border-radius: 8px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+        <label style="font-weight: bold; color: #333;">Auto-Fill:</label>
+        <label style="position: relative; display: inline-block; width: 50px; height: 24px;">
+          <input type="checkbox" id="autoFillToggle" style="opacity: 0; width: 0; height: 0;">
+          <span id="toggleSlider" style="position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 24px;"></span>
+        </label>
+      </div>
+      
+      <div id="statusInfo" style="font-size: 12px; color: #666; margin-bottom: 10px;">
+        <div>📊 Records: <span id="statusRecords">-</span></div>
+        <div>✅ Đã dùng: <span id="statusUsed">-</span></div>
+        <div>🔄 Đang xử lý: Record <span id="statusCurrent">-</span></div>
+      </div>
+      
+      <button class="btn" id="manualFillBtn" style="background: #28a745; margin-top: 5px;">⚡ Điền Ngay</button>
+      <button class="btn" id="resetBtn" style="background: #dc3545; margin-top: 5px;">🔄 Reset</button>
+    </div>
+    
+    <div class="status" id="status"></div>
+    
+    <div class="progress" id="progress">
+      <div class="progress-bar">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <div class="progress-text" id="progressText">0%</div>
+    </div>
+  </div>
+  
+  <script src="popup.js"></script>
+</body>
+</html>
+

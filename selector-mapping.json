@@ -1,0 +1,163 @@
+[
+  {
+    "fieldName": "Tên chiến dịch",
+    "purpose": "Campaign Name",
+    "suggestedSelector": "input[debugid='acx_177925851_179054344']",
+    "fallbackSelectors": [
+      "input[aria-label*='Tên chiến dịch']",
+      "input[aria-labelledby*='campaign']",
+      "input[name*='campaign']"
+    ],
+    "type": "input"
+  },
+  {
+    "fieldName": "Đặt ngân sách trung bình hằng ngày",
+    "purpose": "Budget",
+    "suggestedSelector": "input[aria-labelledby*='a6E917F75-7625-40B7-A79B-B015AFBE1D97--118']",
+    "fallbackSelectors": [
+      "input[aria-label*='ngân sách']",
+      "input[aria-label*='budget']",
+      "input[name*='budget']"
+    ],
+    "type": "input"
+  },
+  {
+    "fieldName": "Dòng tiêu đề 1",
+    "purpose": "Headline 1",
+    "suggestedSelector": "input[aria-labelledby*='a1B4469DD-F75A-477B-97F1-DC4017AF4B28--0']",
+    "fallbackSelectors": [
+      "input[aria-label*='Dòng tiêu đề'][data-index='0']",
+      "input[aria-label*='Headline'][data-index='0']",
+      "textarea[aria-label*='Headline'][data-index='0']"
+    ],
+    "type": "input",
+    "index": 0
+  },
+  {
+    "fieldName": "Dòng tiêu đề 2",
+    "purpose": "Headline 2",
+    "suggestedSelector": "input[aria-labelledby*='a1B4469DD-F75A-477B-97F1-DC4017AF4B28--1']",
+    "fallbackSelectors": [
+      "input[aria-label*='Dòng tiêu đề'][data-index='1']",
+      "input[aria-label*='Headline'][data-index='1']",
+      "textarea[aria-label*='Headline'][data-index='1']"
+    ],
+    "type": "input",
+    "index": 1
+  },
+  {
+    "fieldName": "Dòng tiêu đề 3",
+    "purpose": "Headline 3",
+    "suggestedSelector": "input[aria-labelledby*='a1B4469DD-F75A-477B-97F1-DC4017AF4B28--2']",
+    "fallbackSelectors": [
+      "input[aria-label*='Dòng tiêu đề'][data-index='2']",
+      "input[aria-label*='Headline'][data-index='2']",
+      "textarea[aria-label*='Headline'][data-index='2']"
+    ],
+    "type": "input",
+    "index": 2
+  },
+  {
+    "fieldName": "Nội dung mô tả 1",
+    "purpose": "Description 1",
+    "suggestedSelector": "input[aria-labelledby*='a08EA966E-0680-44AA-8D3D-52655ADBCC15--0']",
+    "fallbackSelectors": [
+      "input[aria-label*='mô tả'][data-index='0']",
+      "input[aria-label*='Description'][data-index='0']",
+      "textarea[aria-label*='Description'][data-index='0']"
+    ],
+    "type": "input",
+    "index": 0
+  },
+  {
+    "fieldName": "Nội dung mô tả 2",
+    "purpose": "Description 2",
+    "suggestedSelector": "input[aria-labelledby*='a08EA966E-0680-44AA-8D3D-52655ADBCC15--1']",
+    "fallbackSelectors": [
+      "input[aria-label*='mô tả'][data-index='1']",
+      "input[aria-label*='Description'][data-index='1']",
+      "textarea[aria-label*='Description'][data-index='1']"
+    ],
+    "type": "input",
+    "index": 1
+  },
+  {
+    "fieldName": "URL cuối cùng",
+    "purpose": "Final URL",
+    "suggestedSelector": "input[aria-labelledby*='aEFA04A43-0910-4012-B649-5E5EE6075562--0']",
+    "fallbackSelectors": [
+      "input[aria-label*='URL cuối cùng']",
+      "input[aria-label*='Final URL']",
+      "input[name*='finalUrl']",
+      "input[name*='final_url']"
+    ],
+    "type": "input"
+  },
+  {
+    "fieldName": "Display URL",
+    "purpose": "Display URL",
+    "suggestedSelector": "input[aria-label*='Display URL']",
+    "fallbackSelectors": [
+      "input[aria-label*='URL hiển thị']",
+      "input[name*='displayUrl']",
+      "input[name*='display_url']"
+    ],
+    "type": "input"
+  },
+  {
+    "fieldName": "Keywords",
+    "purpose": "Keywords",
+    "suggestedSelector": "input[aria-label*='Keywords'], textarea[aria-label*='Keywords']",
+    "fallbackSelectors": [
+      "input[aria-label*='Từ khóa']",
+      "textarea[aria-label*='Từ khóa']",
+      "input[name*='keyword']"
+    ],
+    "type": "input"
+  },
+  {
+    "fieldName": "Match Type",
+    "purpose": "Match Type",
+    "suggestedSelector": "select[aria-label*='Match Type'], button[aria-label*='Match Type']",
+    "fallbackSelectors": [
+      "select[name*='matchType']",
+      "button[aria-label*='Loại khớp']",
+      ".match-type-selector"
+    ],
+    "type": "dropdown"
+  },
+  {
+    "fieldName": "CPC Bid",
+    "purpose": "CPC Bid",
+    "suggestedSelector": "input[aria-label*='CPC Bid'], input[aria-label*='Giá thầu']",
+    "fallbackSelectors": [
+      "input[name*='cpc']",
+      "input[name*='bid']",
+      "input[type='number'][aria-label*='bid']"
+    ],
+    "type": "input"
+  },
+  {
+    "fieldName": "Status",
+    "purpose": "Status",
+    "suggestedSelector": "select[aria-label*='Status'], button[aria-label*='Status']",
+    "fallbackSelectors": [
+      "select[name*='status']",
+      "button[aria-label*='Trạng thái']",
+      "input[type='radio'][value*='ENABLED']"
+    ],
+    "type": "dropdown"
+  },
+  {
+    "fieldName": "Ad Group Name",
+    "purpose": "Ad Group Name",
+    "suggestedSelector": "input[aria-label*='Ad Group'], input[aria-label*='Nhóm quảng cáo']",
+    "fallbackSelectors": [
+      "input[name*='adGroup']",
+      "input[name*='ad_group']"
+    ],
+    "type": "input"
+  }
+]
+
+

@@ -1,0 +1,606 @@
+// Content script for Google Ads Auto Fill Extension
+
+(function() {
+  'use strict';
+
+  let selectorMapping = [];
+  let isProcessing = false;
+  let xlsxLoaded = false;
+
+  // Load SheetJS library dynamically
+  async function loadSheetJS() {
+    if (xlsxLoaded || typeof XLSX !== 'undefined') {
+      xlsxLoaded = true;
+      return true;
+    }
+
+    try {
+      const script = document.createElement('script');
+      script.src = chrome.runtime.getURL('libs/xlsx.full.min.js');
+      script.onload = () => {
+        xlsxLoaded = true;
+        console.log('SheetJS library loaded');
+      };
+      script.onerror = () => {
+        console.error('Failed to load SheetJS library');
+        xlsxLoaded = false;
+      };
+      document.head.appendChild(script);
+      
+      // Wait for script to load
+      return new Promise((resolve) => {
+        const checkInterval = setInterval(() => {
+          if (typeof XLSX !== 'undefined') {
+            clearInterval(checkInterval);
+            xlsxLoaded = true;
+            resolve(true);
+          }
+        }, 100);
+        
+        // Timeout after 5 seconds
+        setTimeout(() => {
+          clearInterval(checkInterval);
+          if (typeof XLSX === 'undefined') {
+            resolve(false);
+          }
+        }, 5000);
+      });
+    } catch (error) {
+      console.error('Error loading SheetJS:', error);
+      return false;
+    }
+  }
+
+  // Load selector mapping
+  async function loadSelectorMapping() {
+    try {
+      const response = await fetch(chrome.runtime.getURL('selector-mapping.json'));
+      selectorMapping = await response.json();
+    } catch (error) {
+      console.error('Error loading selector mapping:', error);
+      // Fallback to default mapping
+      selectorMapping = getDefaultMapping();
+    }
+  }
+
+  // Default mapping fallback
+  function getDefaultMapping() {
+    return [
+      {
+        purpose: "Campaign Name",
+        suggestedSelector: "input[aria-label*='Tên chiến dịch'], input[aria-label*='Campaign']",
+        type: "input"
+      },
+      {
+        purpose: "Budget",
+        suggestedSelector: "input[aria-label*='ngân sách'], input[aria-label*='budget']",
+        type: "input"
+      },
+      {
+        purpose: "Headline 1",
+        suggestedSelector: "input[aria-label*='Headline'], textarea[aria-label*='Headline']",
+        type: "input",
+        index: 0
+      },
+      {
+        purpose: "Headline 2",
+        suggestedSelector: "input[aria-label*='Headline'], textarea[aria-label*='Headline']",
+        type: "input",
+        index: 1
+      },
+      {
+        purpose: "Headline 3",
+        suggestedSelector: "input[aria-label*='Headline'], textarea[aria-label*='Headline']",
+        type: "input",
+        index: 2
+      },
+      {
+        purpose: "Description 1",
+        suggestedSelector: "input[aria-label*='Description'], textarea[aria-label*='Description']",
+        type: "input",
+        index: 0
+      },
+      {
+        purpose: "Description 2",
+        suggestedSelector: "input[aria-label*='Description'], textarea[aria-label*='Description']",
+        type: "input",
+        index: 1
+      },
+      {
+        purpose: "Final URL",
+        suggestedSelector: "input[aria-label*='Final URL'], input[aria-label*='URL cuối cùng']",
+        type: "input"
+      },
+      {
+        purpose: "Display URL",
+        suggestedSelector: "input[aria-label*='Display URL'], input[aria-label*='URL hiển thị']",
+        type: "input"
+      },
+      {
+        purpose: "Keywords",
+        suggestedSelector: "input[aria-label*='Keywords'], textarea[aria-label*='Keywords']",
+        type: "input"
+      },
+      {
+        purpose: "Match Type",
+        suggestedSelector: "select[aria-label*='Match Type'], button[aria-label*='Match Type']",
+        type: "dropdown"
+      },
+      {
+        purpose: "CPC Bid",
+        suggestedSelector: "input[aria-label*='CPC Bid'], input[aria-label*='Giá thầu']",
+        type: "input"
+      },
+      {
+        purpose: "Status",
+        suggestedSelector: "select[aria-label*='Status'], button[aria-label*='Status']",
+        type: "dropdown"
+      },
+      {
+        purpose: "Ad Group Name",
+        suggestedSelector: "input[aria-label*='Ad Group'], input[aria-label*='Nhóm quảng cáo']",
+        type: "input"
+      }
+    ];
+  }
+
+  // Wait for element to appear (with timeout)
+  async function waitForElement(selector, timeout = 5000, index = null) {
+    const startTime = Date.now();
+    
+    while (Date.now() - startTime < timeout) {
+      try {
+        const elements = document.querySelectorAll(selector);
+        if (index !== null && index !== undefined) {
+          if (elements[index]) {
+            return elements[index];
+          }
+        } else {
+          if (elements.length > 0) {
+            return elements[0];
+          }
+        }
+      } catch (e) {
+        // Invalid selector, continue
+      }
+      
+      await delay(200);
+    }
+    
+    return null;
+  }
+
+  // Find element by selector with fallbacks and waiting
+  async function findElement(purpose, value = null, wait = true) {
+    const mapping = selectorMapping.find(m => m.purpose === purpose);
+    if (!mapping) {
+      console.warn(`No mapping found for purpose: ${purpose}`);
+      return null;
+    }
+
+    const selectors = [mapping.suggestedSelector, ...(mapping.fallbackSelectors || [])];
+    
+    for (const selector of selectors) {
+      try {
+        let element = null;
+        
+        if (wait) {
+          // Wait for element to appear
+          element = await waitForElement(selector, 3000, mapping.index);
+        } else {
+          // Try immediately
+          const elements = document.querySelectorAll(selector);
+          if (mapping.index !== undefined) {
+            element = elements[mapping.index] || null;
+          } else {
+            element = elements[0] || null;
+          }
+        }
+        
+        if (element) {
+          console.log(`✅ Found element for ${purpose} using selector: ${selector}`);
+          return element;
+        }
+      } catch (e) {
+        console.warn(`Invalid selector: ${selector}`, e);
+      }
+    }
+
+    // Try alternative methods: search by text content, placeholder, etc.
+    console.warn(`⚠️ Could not find element for ${purpose} with selectors. Trying alternative methods...`);
+    
+    // Try finding by text content in labels
+    const purposeKeywords = {
+      'Campaign Name': ['campaign', 'chiến dịch', 'tên'],
+      'Budget': ['budget', 'ngân sách'],
+      'Ad Group Name': ['ad group', 'nhóm quảng cáo'],
+      'Headline': ['headline', 'tiêu đề'],
+      'Description': ['description', 'mô tả'],
+      'Final URL': ['final url', 'url cuối'],
+      'Display URL': ['display url', 'url hiển thị'],
+      'Keywords': ['keyword', 'từ khóa'],
+      'Match Type': ['match type', 'loại khớp'],
+      'CPC Bid': ['cpc', 'bid', 'giá thầu'],
+      'Status': ['status', 'trạng thái']
+    };
+    
+    const keywords = purposeKeywords[purpose] || [];
+    for (const keyword of keywords) {
+      // Try finding input by aria-label containing keyword (case insensitive)
+      try {
+        // Get all inputs and textareas
+        const allInputs = document.querySelectorAll('input, textarea');
+        for (const input of allInputs) {
+          const ariaLabel = (input.getAttribute('aria-label') || '').toLowerCase();
+          const placeholder = (input.getAttribute('placeholder') || '').toLowerCase();
+          const id = (input.id || '').toLowerCase();
+          const name = (input.name || '').toLowerCase();
+          const keywordLower = keyword.toLowerCase();
+          
+          if (ariaLabel.includes(keywordLower) || 
+              placeholder.includes(keywordLower) ||
+              id.includes(keywordLower) ||
+              name.includes(keywordLower)) {
+            // Check if this matches the index requirement
+            if (mapping.index !== undefined) {
+              // For indexed fields, we need to find all matching inputs first
+              const matchingInputs = Array.from(allInputs).filter(inp => {
+                const label = (inp.getAttribute('aria-label') || '').toLowerCase();
+                return label.includes(keywordLower);
+              });
+              if (matchingInputs[mapping.index]) {
+                console.log(`✅ Found element for ${purpose} using alternative method (index ${mapping.index})`);
+                return matchingInputs[mapping.index];
+              }
+            } else {
+              console.log(`✅ Found element for ${purpose} using alternative method`);
+              return input;
+            }
+          }
+        }
+      } catch (e) {
+        // Continue
+      }
+    }
+
+    console.warn(`❌ Could not find element for ${purpose} after all attempts`);
+    return null;
+  }
+
+  // Fill input field
+  function fillInput(element, value) {
+    if (!element || !value) return false;
+
+    try {
+      // Set value
+      element.value = value;
+      
+      // Trigger events
+      element.dispatchEvent(new Event('input', { bubbles: true }));
+      element.dispatchEvent(new Event('change', { bubbles: true }));
+      
+      // For React/Vue components
+      const nativeInputValueSetter = Object.getOwnPropertyDescriptor(
+        window.HTMLInputElement.prototype,
+        'value'
+      )?.set;
+      if (nativeInputValueSetter) {
+        nativeInputValueSetter.call(element, value);
+        element.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+
+      return true;
+    } catch (error) {
+      console.error(`Error filling input for ${element}:`, error);
+      return false;
+    }
+  }
+
+  // Fill dropdown/select
+  function fillDropdown(element, value) {
+    if (!element || !value) return false;
+
+    try {
+      if (element.tagName === 'SELECT') {
+        // For select elements
+        element.value = value;
+        element.dispatchEvent(new Event('change', { bubbles: true }));
+        return true;
+      } else if (element.tagName === 'BUTTON' || element.getAttribute('role') === 'button') {
+        // For button-based dropdowns (common in Google Ads)
+        element.click();
+        
+        // Wait for dropdown to open and select option
+        setTimeout(() => {
+          const option = Array.from(document.querySelectorAll('[role="option"], .option, [data-value]'))
+            .find(el => el.textContent.includes(value) || el.getAttribute('data-value') === value);
+          
+          if (option) {
+            option.click();
+          }
+        }, 300);
+        
+        return true;
+      }
+    } catch (error) {
+      console.error(`Error filling dropdown for ${element}:`, error);
+      return false;
+    }
+
+    return false;
+  }
+
+  // Fill radio button
+  function fillRadio(value) {
+    try {
+      const radios = document.querySelectorAll(`input[type="radio"][value*="${value}"], input[type="radio"][value="${value}"]`);
+      if (radios.length > 0) {
+        radios[0].click();
+        return true;
+      }
+    } catch (error) {
+      console.error('Error filling radio:', error);
+    }
+    return false;
+  }
+
+  // Check if we're on the correct page
+  function isCorrectPage() {
+    const url = window.location.href;
+    // Should be on campaign creation or ad creation page
+    const validPaths = [
+      '/campaigns/new',
+      '/campaigns/create',
+      '/ads/new',
+      '/ads/create',
+      '/adgroups/new',
+      '/adgroups/create'
+    ];
+    
+    const isValid = validPaths.some(path => url.includes(path));
+    if (!isValid) {
+      console.warn(`⚠️ Not on correct page. Current URL: ${url}`);
+      console.warn(`Expected to be on a page containing one of: ${validPaths.join(', ')}`);
+    }
+    return isValid;
+  }
+
+  // Fill a single ad row
+  async function fillAdRow(rowData, index, total) {
+    console.log(`\n🚀 Filling ad ${index + 1}/${total}:`, rowData);
+
+    // Check if we're on the correct page
+    if (!isCorrectPage()) {
+      console.error('❌ Not on the correct Google Ads page. Please navigate to the ad creation page first.');
+      throw new Error('Not on correct page. Please navigate to the ad creation page.');
+    }
+
+    // Map Excel column names to purposes
+    const fieldMapping = {
+      'Campaign Name': 'Campaign Name',
+      'Budget': 'Budget',
+      'Ad Group Name': 'Ad Group Name',
+      'Headline 1': 'Headline 1',
+      'Headline 2': 'Headline 2',
+      'Headline 3': 'Headline 3',
+      'Description 1': 'Description 1',
+      'Description 2': 'Description 2',
+      'Final URL': 'Final URL',
+      'Display URL': 'Display URL',
+      'Keywords': 'Keywords',
+      'Match Type': 'Match Type',
+      'CPC Bid': 'CPC Bid',
+      'Status': 'Status'
+    };
+
+    // Wait a bit for page to be ready
+    await delay(1000);
+
+    // Fill each field
+    let filledCount = 0;
+    for (const [excelColumn, purpose] of Object.entries(fieldMapping)) {
+      const value = rowData[excelColumn];
+      if (!value || value.toString().trim() === '') {
+        console.log(`⏭️ Skipping ${purpose} (empty value)`);
+        continue;
+      }
+
+      const mapping = selectorMapping.find(m => m.purpose === purpose);
+      if (!mapping) {
+        console.warn(`⚠️ No mapping found for ${purpose}`);
+        continue;
+      }
+
+      console.log(`🔍 Looking for element: ${purpose} = "${value}"`);
+      const element = await findElement(purpose, value, true);
+      
+      if (!element) {
+        console.warn(`❌ Could not find element for ${purpose}`);
+        continue;
+      }
+
+      // Wait a bit between fields
+      await delay(300);
+
+      // Fill based on type
+      let filled = false;
+      if (mapping.type === 'input') {
+        filled = fillInput(element, value);
+      } else if (mapping.type === 'dropdown') {
+        filled = fillDropdown(element, value);
+      } else if (mapping.type === 'radio') {
+        filled = fillRadio(value);
+      }
+      
+      if (filled) {
+        filledCount++;
+        console.log(`✅ Filled ${purpose} with "${value}"`);
+      } else {
+        console.warn(`⚠️ Failed to fill ${purpose}`);
+      }
+    }
+
+    console.log(`📊 Filled ${filledCount} out of ${Object.keys(fieldMapping).length} fields`);
+
+    // Wait before saving
+    await delay(500);
+
+    // Try to find and click Save/Add button
+    const saveButton = document.querySelector(
+      'button[aria-label*="Save"], button[aria-label*="Lưu"], ' +
+      'button[aria-label*="Add"], button[aria-label*="Thêm"], ' +
+      '.save-button, [data-testid*="save"]'
+    );
+
+    if (saveButton) {
+      saveButton.click();
+      await delay(1000); // Wait for save to complete
+    }
+
+    // If there are more ads, click "Add Ad" or similar
+    if (index < total - 1) {
+      await delay(1000);
+      const addButton = document.querySelector(
+        'button[aria-label*="Add"], button[aria-label*="Thêm"], ' +
+        'button[aria-label*="Create"], button[aria-label*="Tạo"]'
+      );
+      
+      if (addButton) {
+        addButton.click();
+        await delay(1500); // Wait for new form to load
+      }
+    }
+  }
+
+  // Delay helper
+  function delay(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+  }
+
+  // Parse Excel file using SheetJS
+  async function parseExcelFile(fileDataArray, fileName) {
+    try {
+      // Load SheetJS if not already loaded
+      const loaded = await loadSheetJS();
+      if (!loaded || typeof XLSX === 'undefined') {
+        throw new Error('SheetJS library not loaded. Vui lòng tải file libs/xlsx.full.min.js vào thư mục libs/');
+      }
+
+      // Convert Array back to Uint8Array and then to ArrayBuffer
+      const uint8Array = new Uint8Array(fileDataArray);
+      const arrayBuffer = uint8Array.buffer;
+
+      const workbook = XLSX.read(arrayBuffer, { type: 'array' });
+      const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+      const jsonData = XLSX.utils.sheet_to_json(firstSheet);
+
+      return jsonData;
+    } catch (error) {
+      console.error('Error parsing Excel file:', error);
+      throw error;
+    }
+  }
+
+  // Main message listener
+  chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+    if (message.action === 'fillAds') {
+      handleFillAds(message, sendResponse);
+      return true; // Will respond asynchronously
+    }
+  });
+
+  // Handle fill ads request
+  async function handleFillAds(message, sendResponse) {
+    if (isProcessing) {
+      sendResponse({ success: false, error: 'Đang xử lý dữ liệu khác' });
+      return;
+    }
+
+    isProcessing = true;
+
+    try {
+      // Check if we're on the correct page first
+      if (!isCorrectPage()) {
+        sendResponse({ 
+          success: false, 
+          error: 'Vui lòng mở trang tạo quảng cáo mới trước. URL phải chứa /campaigns/new hoặc /ads/new' 
+        });
+        isProcessing = false;
+        return;
+      }
+
+      // Load selector mapping
+      await loadSelectorMapping();
+      console.log('📋 Loaded selector mapping:', selectorMapping.length, 'mappings');
+
+      let data = [];
+
+      // Parse data based on file type
+      if (message.fileType === 'csv') {
+        data = message.data || [];
+      } else if (message.fileType === 'excel') {
+        // Parse Excel file
+        data = await parseExcelFile(message.fileData, message.fileName);
+      } else {
+        data = message.data || [];
+      }
+
+      if (!data || data.length === 0) {
+        sendResponse({ success: false, error: 'Không có dữ liệu để xử lý' });
+        isProcessing = false;
+        return;
+      }
+
+      console.log(`📊 Processing ${data.length} ad(s)...`);
+
+      // Send progress update
+      chrome.runtime.sendMessage({
+        action: 'progress',
+        percent: 0,
+        text: `Bắt đầu xử lý ${data.length} quảng cáo...`
+      });
+
+      // Wait a bit for page to be fully loaded
+      await delay(2000);
+
+      // Process each row
+      let successCount = 0;
+      for (let i = 0; i < data.length; i++) {
+        try {
+          await fillAdRow(data[i], i, data.length);
+          successCount++;
+
+          // Update progress
+          const percent = Math.round(((i + 1) / data.length) * 100);
+          chrome.runtime.sendMessage({
+            action: 'progress',
+            percent: percent,
+            text: `Đã xử lý ${i + 1}/${data.length} quảng cáo...`
+          });
+        } catch (error) {
+          console.error(`❌ Error filling ad ${i + 1}:`, error);
+        }
+      }
+
+      isProcessing = false;
+      sendResponse({
+        success: true,
+        processed: successCount,
+        total: data.length
+      });
+
+    } catch (error) {
+      console.error('❌ Error handling fill ads:', error);
+      isProcessing = false;
+      sendResponse({
+        success: false,
+        error: error.message || 'Có lỗi xảy ra khi xử lý'
+      });
+    }
+  }
+
+  // Initialize
+  loadSelectorMapping();
+
+})();
+
