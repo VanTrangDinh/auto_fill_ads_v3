@@ -1,9 +1,64 @@
 node_modules/
-libs/xlsx.full.min.js
 *.log
 .DS_Store
 Thumbs.db
 .vscode/
 .idea/
 
+# ============================================
+# FILES QUAN TRỌNG - KHÔNG PUSH LÊN GITHUB
+# Để người khác clone về nhưng KHÔNG CHẠY ĐƯỢC
+# ============================================
 
+# Core logic - Ẩn matcher.js (chứa keywords mapping)
+utils/matcher.js
+
+# SheetJS Library - BẮT BUỘC để extension chạy
+libs/xlsx.full.min.js
+
+# Documentation - chứa hướng dẫn sử dụng
+README.md
+README_NEW.md
+QUICKSTART.md
+SETUP.md
+TROUBLESHOOTING.md
+GOOGLE_SHEET_TROUBLESHOOTING.md
+
+# Analysis và Architecture docs
+ARCHITECTURE.md
+ANALYSIS_*.md
+PROJECT_SUMMARY.md
+CHANGELOG_*.md
+DEBUG_*.md
+
+# Data files - chứa format mẫu (QUAN TRỌNG!)
+*.csv
+sample-data.csv
+
+# Selector mapping - chứa cách match fields
+selector-mapping.json
+
+# Scripts download - họ không biết cách tải SheetJS
+scripts/
+
+# Icons - không quan trọng nhưng làm khó hơn
+icons/
+
+# Backup files
+*.backup
+*.bak
+*~
+content.js.backup
+
+# View source files - chứa thông tin campaign ID
+view-source_*.html
+
+# Environment và config files
+.env
+.env.local
+config.json
+secrets.json
+
+# Chrome extension build files
+*.crx
+*.pem
